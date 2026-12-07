@@ -1,0 +1,31 @@
+# Pinned CPU-only ExecuTorch compiler and numerical parity verification image.
+# Kept separate from the zero-PyTorch validator virtual environment.
+# Supports both linux/arm64 (Apple Silicon) and linux/amd64 (Linux CI):
+# PyTorch whl/cpu publishes torch-2.15.0+cpu on x86_64 and torch-2.15.0 on aarch64.
+FROM python:3.11-slim-bookworm
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    OMP_NUM_THREADS=1 \
+    MKL_NUM_THREADS=1
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential \
+    git \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /workspace
+
+RUN pip install --no-cache-dir --upgrade pip && \
+    pip install --no-cache-dir \
+      --index-url https://download.pytorch.org/whl/cpu \
+      torch==2.15.0 && \
+    pip install --no-cache-dir \
+      --extra-index-url https://download.pytorch.org/whl/cpu \
+      executorch==1.6.0 && \
+    python -c "import torch, executorch; assert torch.__version__.startswith('2.15.0'), torch.__version__; assert torch.version.cuda is None, f'Expected CPU torch, got {torch.__version__}'"
+
+COPY . /workspace
+
+CMD ["python", "scripts/verify_pte_poc.py"]

@@ -1,0 +1,10 @@
+.venv-subnet/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+artifacts/
+*.pte
+.DS_Store
+.env
+*.mnemonic
+wallets/
